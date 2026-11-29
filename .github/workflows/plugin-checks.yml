@@ -54,6 +54,11 @@ on:
         required: false
         type: string
         default: "8"
+      psalm-taint:
+        description: "Run Psalm's taint analysis (psalm/run.sh): request input that reaches SQL, output, headers, files or shell commands unescaped fails the job."
+        required: false
+        type: boolean
+        default: false
 
 env:
   PHP_FLOOR: "8.4"
@@ -383,6 +388,51 @@ jobs:
           "$(composer global config bin-dir --absolute)/phpcs" -p --colors \
             --standard=PHPCompatibilityWP --runtime-set testVersion "${PHP_FLOOR}-" \
             --extensions=php --ignore='*/vendor/*,*/node_modules/*,*/dist/*' .
+
+  psalm-taint:
+    name: "Psalm taint analysis"
+    if: inputs.psalm-taint
+    runs-on: ubuntu-latest
+    steps:
+      # The source with its history: psalm/run.sh analyses what `git archive`
+      # ships, so export-ignore'd tests and scripts stay out.
+      - name: "Checkout"
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+
+      - name: "Checkout wp-plugin-ci (psalm/run.sh and the taint stubs)"
+        uses: actions/checkout@v7
+        with:
+          repository: grmt/wp-plugin-ci
+          # The commit this workflow was called at, so script and stubs match it.
+          ref: ${{ github.job_workflow_sha || 'main' }}
+          path: wp-plugin-ci
+
+      - name: "Setup PHP"
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ env.PHP_FLOOR }}
+          coverage: none
+          tools: none
+
+      - name: "Install Psalm and the WordPress stubs"
+        run: |
+          packages="vimeo/psalm:^7 php-stubs/wordpress-stubs"
+          for attempt in 1 2 3; do
+            composer global require --no-interaction --quiet $packages && exit 0
+            echo "::warning::composer download failed (attempt ${attempt}), retrying"
+            sleep $((attempt * 15))
+          done
+          composer global require --no-interaction --quiet --prefer-source $packages
+
+      # Known leaks and safe cases: fails when a Psalm or stub update stops
+      # seeing a leak, so a quiet run below still means something.
+      - name: "Self-test"
+        run: wp-plugin-ci/psalm/run.sh --selftest
+
+      - name: "Taint analysis"
+        run: wp-plugin-ci/psalm/run.sh plugin
 
   phpstan:
     name: "PHPStan (level ${{ inputs.phpstan-level }})"

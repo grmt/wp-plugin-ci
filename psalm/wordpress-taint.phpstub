@@ -1,0 +1,171 @@
+<?php
+// Taint annotations for Psalm's taint analysis that php-stubs/wordpress-stubs
+// leaves out. Loaded after those stubs, so these declarations win.
+//
+// - Sinks: the $wpdb methods that run SQL, and wp_redirect().
+// - Escapes: $wpdb->prepare() and esc_sql() make a value safe for SQL.
+// - Flows: functions input passes through. A stubbed function without a
+//   flow returns a clean value, so without these wp_unslash($_POST['x'])
+//   would hide every leak after it. @psalm-taint-specialize keeps each call
+//   apart; without it all calls of wp_unslash() share one path.
+//
+// esc_html(), esc_attr(), esc_url(), absint() and the other escaping
+// functions need nothing: without a flow their result is already clean.
+
+class wpdb {
+    /**
+     * @psalm-taint-sink sql $query
+     * @psalm-taint-escape sql
+     * @psalm-taint-specialize
+     * @psalm-flow ($query, $args) -> return
+     * @param mixed ...$args
+     * @return string|void
+     */
+    public function prepare($query, ...$args) {}
+
+    /**
+     * @psalm-taint-sink sql $query
+     * @return int|bool
+     */
+    public function query($query) {}
+
+    /**
+     * @psalm-taint-sink sql $query
+     * @return mixed
+     */
+    public function get_var($query = null, $x = 0, $y = 0) {}
+
+    /**
+     * @psalm-taint-sink sql $query
+     * @return mixed
+     */
+    public function get_row($query = null, $output = OBJECT, $y = 0) {}
+
+    /**
+     * @psalm-taint-sink sql $query
+     * @return array
+     */
+    public function get_col($query = null, $x = 0) {}
+
+    /**
+     * @psalm-taint-sink sql $query
+     * @return mixed
+     */
+    public function get_results($query = null, $output = OBJECT) {}
+}
+
+/**
+ * @psalm-taint-escape sql
+ * @psalm-taint-specialize
+ * @psalm-flow ($data) -> return
+ * @return string|array
+ */
+function esc_sql($data) {}
+
+/**
+ * @psalm-taint-sink header $location
+ * @return bool
+ */
+function wp_redirect($location, $status = 302, $x_redirect_by = 'WordPress') {}
+
+/**
+ * @psalm-taint-specialize
+ * @psalm-flow ($value) -> return
+ * @return mixed
+ */
+function wp_unslash($value) {}
+
+/**
+ * @psalm-taint-specialize
+ * @psalm-flow ($value) -> return
+ * @return mixed
+ */
+function stripslashes_deep($value) {}
+
+/**
+ * @psalm-taint-specialize
+ * @psalm-flow ($value) -> return
+ * @return mixed
+ */
+function map_deep($value, $callback) {}
+
+/**
+ * @psalm-taint-specialize
+ * @psalm-flow ($args, $defaults) -> return
+ * @return array
+ */
+function wp_parse_args($args, $defaults = []) {}
+
+/**
+ * Strips tags, but quotes stay: still unsafe in SQL and in attributes.
+ * @psalm-taint-escape html
+ * @psalm-taint-specialize
+ * @psalm-flow ($str) -> return
+ * @return string
+ */
+function sanitize_text_field($str) {}
+
+/**
+ * @psalm-taint-escape html
+ * @psalm-taint-specialize
+ * @psalm-flow ($str) -> return
+ * @return string
+ */
+function sanitize_textarea_field($str) {}
+
+/**
+ * @psalm-taint-escape html
+ * @psalm-taint-specialize
+ * @psalm-flow ($text) -> return
+ * @return string
+ */
+function wp_strip_all_tags($text, $remove_breaks = false) {}
+
+/**
+ * An address may hold a quote.
+ * @psalm-taint-specialize
+ * @psalm-flow ($email) -> return
+ * @return string
+ */
+function sanitize_email($email) {}
+
+/**
+ * For storing or redirecting, not for HTML output.
+ * @psalm-taint-specialize
+ * @psalm-flow ($url) -> return
+ * @return string
+ */
+function esc_url_raw($url, $protocols = null) {}
+
+/**
+ * @psalm-taint-specialize
+ * @psalm-flow ($url) -> return
+ * @return string
+ */
+function sanitize_url($url, $protocols = null) {}
+
+/**
+ * Safe as HTML, not as SQL.
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ * @psalm-taint-specialize
+ * @psalm-flow ($data) -> return
+ * @return string
+ */
+function wp_kses_post($data) {}
+
+/**
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ * @psalm-taint-specialize
+ * @psalm-flow ($content) -> return
+ * @return string
+ */
+function wp_kses($content, $allowed_html, $allowed_protocols = []) {}
+
+/**
+ * Query variables come from the URL.
+ * @psalm-taint-source input
+ * @return mixed
+ */
+function get_query_var($query_var, $default_value = '') {}

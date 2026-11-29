@@ -16,6 +16,7 @@ live in one place, [`plugin-checks.yml`](.github/workflows/plugin-checks.yml):
 | PHP syntax | `php -l` on every PHP file, on the floor and the newest PHP |
 | PHP compatibility | PHPCS with PHPCompatibilityWP, `testVersion` floor and later |
 | PHPStan | Static analysis with `szepeviktor/phpstan-wordpress` at `phpstan-level` (default `8`) on the floor PHP |
+| Psalm taint analysis | Only with `psalm-taint: true`: [`psalm/run.sh`](psalm/run.sh) follows request input (`$_GET`, `$_POST`, `$_COOKIE`, query vars) to SQL, HTML output, headers, files and shell commands, and fails on a path without escaping. Analyses what `git archive` ships. A self-test against known leaks runs first. |
 | Plugin check | [WordPress Plugin Check](https://github.com/WordPress/plugin-check-action) on the floor PHP |
 | Repo conventions | `.github/dependabot.yml` exists. It has an entry for each ecosystem the repo uses (`github-actions`, plus `composer` and `npm` when `composer.json` / `package.json` exist), every entry is `weekly`, and each groups `minor` and `patch` updates into one PR (majors stay separate). |
 
@@ -61,6 +62,36 @@ Inputs:
   passed to Plugin Check, one per line.
 - `prefixes`: the prefixes global names must carry, one per line, e.g. `avpvh_flst` (see the naming convention in the plugins' shared CLAUDE.md). Without it the prefix check is skipped.
 - `phpstan-level`: the PHPStan rule level (`0`–`10`), default `8`. Pass `""` to skip the PHPStan check.
+- `psalm-taint`: `true` runs the Psalm taint analysis. Off by default while
+  plugins are brought to zero findings.
+
+### Psalm taint analysis
+
+`psalm/run.sh` runs Psalm 7 with `php-stubs/wordpress-stubs` plus
+[`psalm/wordpress-taint.phpstub`](psalm/wordpress-taint.phpstub), which adds
+what the WordPress stubs lack: the `$wpdb` methods that run SQL as sinks,
+`prepare()` and `esc_sql()` as escapes, and flows through `wp_unslash()`,
+`sanitize_text_field()` and similar, so input stays traced after them.
+`esc_html()`, `esc_attr()`, `absint()` and the other escaping functions
+already return a clean value.
+
+Only files that `git archive` exports are analysed, so `export-ignore`
+decides: test scripts with their own `esc_html()` stand-ins and CLI scripts
+stay out.
+
+Run it locally (Docker, from the plugin's checkout):
+
+```sh
+docker run --rm -v "$PWD":/app -v /path/to/wp-plugin-ci:/ci -w /app composer:2 sh -c \
+  'apk add -q bash; git config --global --add safe.directory "*";
+   composer global require -q vimeo/psalm:^7 php-stubs/wordpress-stubs;
+   /ci/psalm/run.sh --selftest && /ci/psalm/run.sh'
+```
+
+A finding that is safe for a reason Psalm can't see is best fixed in the
+code, for example by taking the value from an allowlist instead of from the
+request. Otherwise put `/** @psalm-suppress TaintedHtml -- why */` above the
+line.
 - `extra-plugins`: other public plugin repos (`owner/repo`, main branch)
   installed next to this one, e.g. a plugin this one depends on.
 
