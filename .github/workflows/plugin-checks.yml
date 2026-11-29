@@ -406,7 +406,7 @@ jobs:
         with:
           repository: grmt/wp-plugin-ci
           # The commit this workflow was called at, so script and stubs match it.
-          ref: ${{ github.job_workflow_sha || 'main' }}
+          ref: ${{ job.workflow_sha || 'main' }}
           path: wp-plugin-ci
 
       - name: "Setup PHP"
