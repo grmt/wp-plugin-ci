@@ -123,6 +123,7 @@ Inputs:
 
 - `phpunit` (default `true`): set `false` for a repo without PHPUnit tests. SonarQube Cloud still runs.
 - `wordpress-tests` (default `false`): also run the WordPress integration tests (see above).
+- `caller-coverage` (default `false`): the caller's own test job already made PHP coverage and uploaded it as the artifact `coverage-wordpress` (a Clover file `coverage-wordpress.xml`, paths relative to the repo): SonarQube Cloud uses it. For a plugin whose tests can't run in the jobs here, for example because they load a built `dist/`. Give the caller's `quality` job `needs:` that test job.
 - `tests-directory` (default `tests`): analysed as test code when it exists.
 - `pytest` (default `false`): also run pytest; its coverage goes to SonarQube Cloud as `sonar.python.coverage.reportPaths`. With `python-requirements` (a pip requirements file installed first) and `python-coverage-source` (default `.`, the directory pytest-cov measures).
 - `vitest` (default `false`): also run Vitest; its coverage goes to SonarQube Cloud as `sonar.javascript.lcov.reportPaths` (which covers TypeScript too). The repo needs `vitest` and `@vitest/coverage-v8` in `devDependencies` and its own Vitest config for which tests run and which files coverage measures. With `node-version` (default `24`).

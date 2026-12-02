@@ -26,6 +26,11 @@ on:
         required: false
         type: boolean
         default: false
+      caller-coverage:
+        description: "The caller's own test job uploaded PHP coverage (Clover, paths relative to the repo) as the artifact coverage-wordpress: hand it to SonarQube Cloud. For plugins whose tests can't run here, e.g. because they need a build first. The caller's quality job needs that test job."
+        required: false
+        type: boolean
+        default: false
       sonar-exclusions:
         description: "Comma-separated paths SonarQube Cloud skips, on top of vendor, node_modules, dist and the tests directory."
         required: false
@@ -351,10 +356,11 @@ jobs:
           fetch-depth: 0
 
       - name: "Download coverage"
-        if: steps.token.outputs.run == 'true' && (needs.phpunit.result == 'success' || needs.wordpress.result == 'success')
+        if: steps.token.outputs.run == 'true' && (needs.phpunit.result == 'success' || needs.wordpress.result == 'success' || inputs.caller-coverage)
         uses: actions/download-artifact@v8
         with:
-          # PHP only: the PHPUnit and WordPress reports. Python and JavaScript
+          # PHP only: the PHPUnit and WordPress reports, or the caller's own
+          # coverage-wordpress (caller-coverage). Python and JavaScript
           # coverage have their own steps below.
           pattern: coverage-{clover,wordpress}
           merge-multiple: true
