@@ -1,0 +1,25 @@
+name: Set up Node.js and npm
+description: Install the shared WordPress plugin CI versions of Node.js and npm
+inputs:
+  node-version:
+    description: Node.js version to use
+    default: ""
+  npm-version:
+    description: npm version to use
+    default: "11.13.0"
+  cache:
+    description: Set to npm to cache dependencies using the repository lockfile
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version || '24.16.0' }}
+        cache: ${{ inputs.cache }}
+        package-manager-cache: false
+    - name: Pin npm version
+      shell: bash
+      env:
+        NPM_VERSION: ${{ inputs.npm-version }}
+      run: npm install --global --ignore-scripts "npm@$NPM_VERSION"
