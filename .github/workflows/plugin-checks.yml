@@ -62,7 +62,7 @@ on:
 
 env:
   PHP_FLOOR: "8.4"
-  PHP_NEWEST: "8.5"
+  PHP_NEWEST: "8.6"
 
 permissions:
   contents: read

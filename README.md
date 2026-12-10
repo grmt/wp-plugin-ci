@@ -3,7 +3,7 @@
 Shared GitHub Actions checks for our own WordPress plugins. The PHP versions
 live in one place, [`plugin-checks.yml`](.github/workflows/plugin-checks.yml):
 `PHP_FLOOR` (the plugins' minimum and the servers' PHP, now 8.4) and
-`PHP_NEWEST` (8.5). When the servers move up, change them there.
+`PHP_NEWEST` (8.6). When the servers move up, change them there.
 
 ## Checks
 

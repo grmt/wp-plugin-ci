@@ -75,7 +75,7 @@ on:
 # WP_FLOOR is the plugins' minimum WordPress (the latest release, see CLAUDE.md).
 env:
   PHP_FLOOR: "8.4"
-  PHP_NEWEST: "8.5"
+  PHP_NEWEST: "8.6"
   WP_FLOOR: "7.1"
   PYTHON_VERSION: "3.13"
 
