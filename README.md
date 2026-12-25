@@ -178,7 +178,7 @@ module.exports = defineWpConfig({ testDir: __dirname, port: 8892 });
 `defineWpConfig()` gives:
 
 - **Login.** A `setup` project logs in once, and every other project reuses that session.
-- **Screen sizes.** One project per size: `desktop` (1440×900), `mobile` (412×915, touch) and `tablet` (iPad Pro 11). Pick some with `sizes`. With `layoutTag` (a RegExp), only `desktop` runs every test; the other sizes run only the tests whose title matches.
+- **Screen sizes.** One project per size: `desktop` (1440×900), `mobile` (412×915, touch) and `tablet` (iPad Pro 11). Pick some with `sizes`. An entry can also be an object `{ name, use, grep, testIgnore, testMatch }`: a size from the list with changes (`{ name: 'mobile', use: { viewport: { width: 412, height: 925 } } }`), or a size of its own such as a phone held sideways. With `layoutTag` (a RegExp), only `desktop` runs every test; the other sizes run only the tests whose title matches.
 - **Failures.** A failed test keeps its screenshot, trace and (in CI) video. In CI a failed test is retried once.
 
 Options:

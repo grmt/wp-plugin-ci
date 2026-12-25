@@ -24,7 +24,9 @@ const SIZES = {
  * @param {object} options
  * @param {string} options.testDir     The plugin's test folder (usually __dirname).
  * @param {number} [options.port]      wp-env's port for this plugin (its .wp-env.json "port").
- * @param {string[]} [options.sizes]   Names from SIZES; default all three.
+ * @param {Array<string|object>} [options.sizes] Names from SIZES (default all three), or
+ *                                     objects { name, use, grep, testIgnore, testMatch }: a
+ *                                     name from SIZES with changes, or a size of its own.
  * @param {RegExp} [options.layoutTag] When set, only desktop runs every test; the
  *                                     other sizes run the tests whose title matches.
  * @param {'form'|'test-endpoint'} [options.login] How auth.setup.cjs logs in: wp-login.php
@@ -44,16 +46,18 @@ function defineWpConfig({ testDir, port = 8888, sizes = Object.keys(SIZES), layo
 	const channel = process.env.E2E_BROWSER_CHANNEL || undefined;
 	const browser = { browserName: 'chromium', channel };
 
-	const sizeProjects = sizes.map((name) => {
-		if (!SIZES[name]) {
-			throw new Error(`defineWpConfig: unknown size "${name}", use one of ${Object.keys(SIZES).join(', ')}.`);
+	const sizeProjects = sizes.map((size) => {
+		const { name, use: sizeUse = {}, ...filters } = typeof size === 'string' ? { name: size } : size;
+		if (!SIZES[name] && typeof size === 'string') {
+			throw new Error(`defineWpConfig: unknown size "${name}", use one of ${Object.keys(SIZES).join(', ')}, or an object { name, use }.`);
 		}
 		return {
 			name,
 			testDir,
 			dependencies: ['setup'],
 			...(layoutTag && name !== 'desktop' ? { grep: layoutTag } : {}),
-			use: { ...browser, ...SIZES[name], storageState: authFile },
+			...filters,
+			use: { ...browser, ...(SIZES[name] || {}), ...sizeUse, storageState: authFile },
 		};
 	});
 
