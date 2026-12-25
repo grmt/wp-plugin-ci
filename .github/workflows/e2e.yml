@@ -1,0 +1,102 @@
+name: "Browser tests"
+
+# Playwright browser tests against a fresh WordPress from wp-env, shared by
+# the own WordPress plugins. Called next to plugin-checks.yml and quality.yml:
+#
+#   e2e:
+#     uses: grmt/wp-plugin-ci/.github/workflows/e2e.yml@main
+#     with:
+#       seed: npm run e2e:seed
+#
+# The repo needs @playwright/test, @wordpress/env and wp-plugin-ci
+# (github:grmt/wp-plugin-ci#<commit>) as devDependencies, a .wp-env.json and a
+# Playwright config built with defineWpConfig() (playwright/config.cjs).
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: "The repo's Playwright config."
+        required: false
+        type: string
+        default: "tests/e2e/playwright.config.cjs"
+      composer:
+        description: "Install the repo's runtime Composer dependencies (composer install --no-dev) before starting WordPress, when it has a composer.json."
+        required: false
+        type: boolean
+        default: true
+      seed:
+        description: "Command run after WordPress started, to fill it with test data, e.g. npm run e2e:seed."
+        required: false
+        type: string
+        default: ""
+      node-version:
+        description: "Override the shared Node.js version."
+        required: false
+        type: string
+        default: ""
+
+# Keep in step with PHP_FLOOR in plugin-checks.yml.
+env:
+  PHP_FLOOR: "8.4"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: "Playwright"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Setup PHP"
+        if: ${{ inputs.composer && hashFiles('composer.json') != '' }}
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ env.PHP_FLOOR }}
+          coverage: none
+          tools: composer
+
+      - name: "Install Composer dependencies"
+        if: ${{ inputs.composer && hashFiles('composer.json') != '' }}
+        run: composer install -n --prefer-dist --no-progress --no-dev
+
+      - name: "Set up Node.js and npm"
+        uses: grmt/wp-plugin-ci/.github/actions/setup-node-npm@a992729bd480a40e656fe2a7dbb9d1f37e60cbd8
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+
+      - name: "Install NPM dependencies"
+        run: npm ci --ignore-scripts
+
+      # The locked Playwright from node_modules, not an on-demand npx download.
+      - name: "Install Chromium"
+        run: npx playwright install --with-deps chromium
+
+      - name: "Start WordPress (wp-env)"
+        run: npx wp-env start
+
+      - name: "Fill WordPress with test data"
+        if: ${{ inputs.seed != '' }}
+        env:
+          SEED: ${{ inputs.seed }}
+        run: bash -c "$SEED"
+
+      - name: "Run browser tests"
+        env:
+          CONFIG: ${{ inputs.config }}
+        run: npx playwright test -c "$CONFIG"
+
+      - name: "Upload report"
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: "playwright-report"
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14
+          if-no-files-found: ignore

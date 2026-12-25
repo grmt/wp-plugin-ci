@@ -137,6 +137,62 @@ A repo also needs:
 
 `PHP_FLOOR` and `PHP_NEWEST` appear in both workflows; change them together. `WP_FLOOR` (the minimum WordPress) and `PYTHON_VERSION` are only in `quality.yml`.
 
+## Browser tests (Playwright)
+
+[`e2e.yml`](.github/workflows/e2e.yml) runs a plugin's Playwright tests against a fresh WordPress from [wp-env](https://www.npmjs.com/package/@wordpress/env), in Docker on the runner. The steps:
+
+1. Install the runtime Composer dependencies.
+2. Run `npm ci`, then install Chromium.
+3. `wp-env start`.
+4. Run the `seed` command.
+5. `playwright test`.
+6. Upload the HTML report and, for a failed test, its screenshot, trace and video, as the artifact `playwright-report`.
+
+```yaml
+jobs:
+  e2e:
+    uses: grmt/wp-plugin-ci/.github/workflows/e2e.yml@<commit>
+    with:
+      seed: npm run e2e:seed
+```
+
+Inputs:
+
+- `config` (default `tests/e2e/playwright.config.cjs`): the repo's Playwright config.
+- `composer` (default `true`): run `composer install --no-dev` first, when there is a `composer.json`.
+- `seed`: the command that fills the site with test data after it started.
+- `node-version`: override the shared Node.js version.
+
+The shared Playwright setup is in [`playwright/`](playwright/). A plugin installs this repo as a devDependency, next to `@playwright/test` and `@wordpress/env`:
+
+```sh
+npm i -D @playwright/test @wordpress/env github:grmt/wp-plugin-ci#<commit>
+```
+
+```js
+// tests/e2e/playwright.config.cjs
+const { defineWpConfig } = require('wp-plugin-ci/playwright');
+module.exports = defineWpConfig({ testDir: __dirname, port: 8892 });
+```
+
+`defineWpConfig()` gives:
+
+- **Login.** A `setup` project logs in once, and every other project reuses that session.
+- **Screen sizes.** One project per size: `desktop` (1440×900), `mobile` (412×915, touch) and `tablet` (iPad Pro 11). Pick some with `sizes`. With `layoutTag` (a RegExp), only `desktop` runs every test; the other sizes run only the tests whose title matches.
+- **Failures.** A failed test keeps its screenshot, trace and (in CI) video. In CI a failed test is retried once.
+
+Options:
+
+- `port`: the port in the plugin's `.wp-env.json`. Give each plugin its own port, so several can run at once.
+- `login`: how the `setup` project logs in.
+  - `form` (default) fills in `wp-login.php`.
+  - `test-endpoint` posts to the mu-plugin [`playwright/mu-plugins/wp-plugin-ci-test-login.php`](playwright/mu-plugins/wp-plugin-ci-test-login.php). Use it for a plugin that replaces `wp-login.php`, as avpvh-members does. The mu-plugin only works where `wp_get_environment_type()` is `local` (wp-env sets it so) and the address is localhost. The plugin's `.wp-env.json` maps `wp-content/mu-plugins` to `./node_modules/wp-plugin-ci/playwright/mu-plugins`, or to a folder of its own whose mu-plugin requires that file.
+- `use`, `projects` and any other key are passed on to Playwright.
+
+The tests log in as wp-env's `admin` / `password`. Against another site, set `WP_BASE_URL`, `WP_USERNAME` and `WP_PASSWORD`. `E2E_BROWSER_CHANNEL=chrome` uses the installed Chrome; `PW_HEADLESS=false` and `PW_SLOW_MO=500` let you watch a run.
+
+There is no Dependabot for the `github:` dependency: move the commit by hand, like the workflow pins.
+
 ## Repository settings
 
 Some settings need an admin token, so a workflow can't check them:
