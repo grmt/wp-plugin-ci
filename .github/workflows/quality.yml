@@ -125,6 +125,10 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: ${{ matrix.php == needs.versions.outputs.floor && 'pcov' || 'none' }}
+          # PCOV measures only src/ when a repo has one, so the main plugin
+          # file in the root would never count as covered. The repo's own
+          # PHPUnit <source> decides what is reported.
+          ini-values: pcov.directory=.
 
       - name: "Install Composer dependencies"
         run: composer install -n --prefer-dist --no-progress
@@ -195,6 +199,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mysqli
           coverage: ${{ env.COVERAGE == 'true' && 'pcov' || 'none' }}
+          ini-values: pcov.directory=.
 
       # The plugin's own runtime dependencies; its dev tools (a newer PHPUnit
       # for the unit tests) are not used here.
