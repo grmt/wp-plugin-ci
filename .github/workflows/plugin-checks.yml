@@ -96,7 +96,7 @@ jobs:
           path: plugin
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -155,7 +155,7 @@ jobs:
           path: plugin
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -320,7 +320,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -345,7 +345,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none
@@ -364,7 +364,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -410,7 +410,7 @@ jobs:
           path: wp-plugin-ci
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -450,7 +450,7 @@ jobs:
           path: dist
 
       - name: "Setup PHP"
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
@@ -590,7 +590,7 @@ jobs:
       # Checked out from the repo, the plugin still needs its runtime vendor/.
       - name: "Setup PHP"
         if: inputs.artifact == '' && hashFiles(format('{0}/composer.json', inputs.slug)) != ''
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
