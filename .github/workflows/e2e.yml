@@ -53,7 +53,7 @@ jobs:
 
       - name: "Setup PHP"
         if: ${{ inputs.composer && hashFiles('composer.json') != '' }}
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_FLOOR }}
           coverage: none
